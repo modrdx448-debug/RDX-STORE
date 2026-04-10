@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON APP STORE</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/particles.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #0a0a0a;
+    color: white;
+    overflow-x: hidden;
+}
+
+/* Particle */
+#particles-js {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+}
+
+/* HEADER */
+.header {
+    text-align: center;
+    padding: 20px;
+    font-size: 28px;
+    color: #00f7ff;
+    text-shadow: 0 0 20px #00f7ff;
+}
+
+/* SEARCH */
+.search-box {
+    display: flex;
+    justify-content: center;
+}
+.search-box input {
+    width: 80%;
+    padding: 12px;
+    border-radius: 25px;
+    border: none;
+    background: #111;
+    color: #00f7ff;
+    box-shadow: 0 0 10px #00f7ff;
+}
+
+/* GRID */
+.container {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 15px;
+    padding: 15px;
+    padding-bottom: 80px; /* footer space */
+}
+
+.card {
+    background: rgba(17,17,17,0.9);
+    border-radius: 15px;
+    padding: 15px;
+    text-align: center;
+    box-shadow: 0 0 10px #00f7ff;
+    cursor: pointer;
+}
+
+.card img {
+    width: 80px;
+    height: 80px;
+    border-radius: 15px;
+}
+
+/* BUTTON */
+.btn {
+    padding: 8px 15px;
+    border-radius: 20px;
+    border: none;
+    background: #00f7ff;
+    color: black;
+    font-weight: bold;
+}
+
+/* LEFT PANEL */
+.side-panel {
+    position: fixed;
+    top: 0;
+    left: -100%;
+    width: 80%;
+    height: 100%;
+    background: #111;
+    box-shadow: 0 0 20px #00f7ff;
+    transition: 0.4s;
+    padding: 20px;
+    z-index: 999;
+}
+.side-panel.active {
+    left: 0;
+}
+
+.close-btn {
+    font-size: 20px;
+    float: right;
+    cursor: pointer;
+    color: red;
+}
+
+.app-info img {
+    width: 100px;
+    border-radius: 20px;
+    margin-top: 20px;
+}
+
+/* 🔻 FIXED FOOTER */
+.footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    padding: 10px;
+    font-size: 14px;
+    color: #00f7ff;
+    text-shadow: 0 0 10px #00f7ff;
+    border-top: 1px solid #00f7ff;
+    background: #0a0a0a;
+    z-index: 999;
+}
+</style>
+</head>
+
+<body>
+
+<div id="particles-js"></div>
+
+<div class="header">⚡ RDX APP STORE ⚡</div>
+
+<div class="search-box">
+<input type="text" id="search" placeholder="Search..." onkeyup="searchApp()">
+</div>
+
+<div class="container" id="appList"></div>
+
+<!-- LEFT PANEL -->
+<div class="side-panel" id="panel">
+    <div class="close-btn" onclick="closePanel()">✖</div>
+    <div class="app-info" id="appInfo"></div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+    <div>👑 Owner: Dilip Pandit</div>
+    <div>© Copyright 2026-2027</div>
+</div>
+
+<script>
+
+// Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyB_LaFUz-1QB_k4mEiODndjqdcYDbPFr2M",
+  databaseURL: "https://config-v9-default-rtdb.firebaseio.com",
+  projectId: "config-v9"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const defaultIcon = "https://i.supaimg.com/f2a4d4f5-ef7d-486f-90b4-28f0f3285467/fab0396d-13ef-4427-b9fa-ea0ae05f80d2.png";
+
+function loadApps(){
+    db.ref("apps").on("value", snap=>{
+        let data = snap.val();
+        let html = "";
+        for(let id in data){
+            let app = data[id];
+            let icon = app.icon ? app.icon : defaultIcon;
+
+            html += `
+            <div class="card" onclick="openPanel('${app.name}','${icon}','${app.link}','${app.desc || "No description"}')">
+                <img src="${icon}">
+                <div>${app.name}</div>
+                <button class="btn" onclick="event.stopPropagation();installApp('${app.link}')">Install</button>
+            </div>`;
+        }
+        document.getElementById("appList").innerHTML = html;
+    });
+}
+
+function openPanel(name,icon,link,desc){
+    document.getElementById("panel").classList.add("active");
+
+    document.getElementById("appInfo").innerHTML = `
+        <h2>${name}</h2>
+        <img src="${icon}">
+        <p style="margin-top:15px">${desc}</p>
+        <br>
+        <button class="btn" onclick="installApp('${link}')">Install</button>
+    `;
+}
+
+function closePanel(){
+    document.getElementById("panel").classList.remove("active");
+}
+
+function installApp(link){
+    window.open(link,"_blank");
+}
+
+function searchApp(){
+    let input = document.getElementById("search").value.toLowerCase();
+    let cards = document.querySelectorAll(".card");
+    cards.forEach(card=>{
+        let name = card.innerText.toLowerCase();
+        card.style.display = name.includes(input) ? "block":"none";
+    });
+}
+
+loadApps();
+
+/* PARTICLES */
+particlesJS("particles-js", {
+  particles: {
+    number: { value: 60 },
+    color: { value: "#00f7ff" },
+    shape: { type: "circle" },
+    opacity: { value: 0.5 },
+    size: { value: 3 },
+    move: { speed: 2 }
+  }
+});
+
+</script>
+
+</body>
+</html>
